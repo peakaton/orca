@@ -1,3 +1,4 @@
+import type { AgentSessionCancelResult } from '#shared/agent-session/agent-session-wire'
 import {
   compareWorkerDockEntries,
   type WorkerDockElsewhereEntry,
@@ -11,15 +12,19 @@ type BotGroupWorkerDockIdentity = WorkerDockSnapshot['identities'][number] | Wor
 export type BotGroupMemberWorkerData = {
   sessionId: string
   botName: string
+  party: string | null
   available: boolean
   hasWorkerDockOpen: boolean
   incomplete: boolean
+  offersStopAll: boolean
   workerRows: ReadonlyMap<string, WorkerDockRowView>
   workerIdentities: WorkerDockSnapshot['identities']
   providerRows: readonly WorkerDockRowView[]
   providerCountIdentities: readonly SummaryIdentity[]
   elsewhere: readonly WorkerDockElsewhereEntry[]
   loadWindow?: (anchor: string) => Promise<void>
+  readLosses: () => number
+  stopBackgroundTask?: (taskId?: string) => Promise<AgentSessionCancelResult | null>
 }
 
 type MergedBotGroupWorkerDock = {
@@ -31,6 +36,7 @@ type MergedBotGroupWorkerDock = {
   hasWork: boolean
   incomplete: boolean
   unavailable: boolean
+  offersStopAll: boolean
 }
 
 function tagRow(row: WorkerDockRowView, ownerLabel: string): WorkerDockRowView {
@@ -38,7 +44,7 @@ function tagRow(row: WorkerDockRowView, ownerLabel: string): WorkerDockRowView {
 }
 
 /** Merges worker dock feeds and provider background tasks across every local member session in a
- *  shared bot group room into one unified roster, keeping which member each row belongs to. */
+ *  shared bot group room into one unified roster, preserving per-row ownership for actions. */
 export function mergeBotGroupWorkerMembers(
   members: readonly BotGroupMemberWorkerData[]
 ): MergedBotGroupWorkerDock {
@@ -50,6 +56,7 @@ export function mergeBotGroupWorkerMembers(
   let hasWorkerDockOpen = false
   let incomplete = false
   let unavailable = false
+  let offersStopAll = false
 
   for (const member of members) {
     if (member.hasWorkerDockOpen) {
@@ -60,6 +67,9 @@ export function mergeBotGroupWorkerMembers(
     }
     if (!member.available) {
       unavailable = true
+    }
+    if (member.offersStopAll) {
+      offersStopAll = true
     }
 
     for (const [id, row] of member.workerRows) {
@@ -106,6 +116,7 @@ export function mergeBotGroupWorkerMembers(
     ownerByRowId,
     hasWork,
     incomplete,
-    unavailable
+    unavailable,
+    offersStopAll
   }
 }
