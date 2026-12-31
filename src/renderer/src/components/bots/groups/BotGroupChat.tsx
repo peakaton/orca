@@ -309,6 +309,9 @@ export function BotGroupChat({
           group={group}
           bots={localBots}
           sessions={sessions}
+          tabId={tabId}
+          fileContexts={fileContexts}
+          roomLinks={roomLinks}
           isVisible={isVisible}
         >
           <NativeChatMentionNamesContext.Provider value={mentionNames}>
